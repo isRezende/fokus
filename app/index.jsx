@@ -1,24 +1,27 @@
-import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Image, StyleSheet, Text, View } from "react-native";
+import { ActionButton } from "../components/ActionButton";
 import { FokusButton } from "../components/FokusButton";
+import { IconPause, IconPlay } from "../components/Icons";
+import { Timer } from "../components/Timer";
 
 
 const pomodoro = [
   {
     id: "focus",
-    initialValue: 25,
+    initialValue: 25 * 60,
     image: require('./foco.png'),
     display: 'Foco'
   },
   {
     id: "short",
-    initialValue: 5,
+    initialValue: 5 * 60,
     image: require('./descansoCurto.png'),
     display: 'Pausa curta'
   },
   {
     id: "long",
-    initialValue: 15,
+    initialValue: 15 * 60,
     image: require('./descansoLongo.png'),
     display: 'Pausa longa'
   },
@@ -27,6 +30,41 @@ const pomodoro = [
 export default function Index() {
 
   const [timerType, setTimerType] = useState(pomodoro[0])
+  const timerRef = useRef(null)
+  const [timerRunning, setTimerRunning] = useState(false)
+  const [seconds, setSeconds] = useState(pomodoro[0].initialValue)
+
+  const clear = () => {
+    if (timerRef.current != null) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+      setTimerRunning(false)
+    }
+  }
+
+  const toggleTimer = () => {
+    if (timerRef.current) {
+      clear()
+      return
+    }
+    setTimerRunning(true)
+    const id = setInterval(() => {
+      setSeconds(oldSate => {
+        if(oldSate == 0){
+          clear()
+          return timerType.initialValue
+        }
+          return oldSate -1 })
+    }, 1000)
+
+    timerRef.current = id
+  }
+
+  const toggleTimerType = (newTimerType) => {
+    setTimerType(newTimerType)
+    setSeconds(newTimerType.initialValue)
+    clear()
+  }
 
   return (
     <View style={styles.container}>
@@ -35,23 +73,19 @@ export default function Index() {
 
         <View style={styles.context}>
           {pomodoro.map(p => (
-            <Pressable
+            <ActionButton
               key={p.id}
-              style={timerType.id === p.id ? styles.contextButtonActive : null}
-              onPress={() => setTimerType(p)}
-            >
-              <Text style={styles.contextButtonText}>
-                {p.display}
-              </Text>
-            </Pressable>
+              active={timerType.id === p.id}
+              onPress={() => toggleTimerType(p)}
+              display={p.display}
+            />
           ))}
         </View>
-
-        <Text style={styles.timer}>
-          {new Date(timerType.initialValue * 1000).toLocaleTimeString('pt-BR', { minute: '2-digit', second: "2-digit" })}
-        </Text>
-
-        <FokusButton />
+        <Timer totalSeconds={seconds} />
+        <FokusButton
+          title={timerRunning ? 'Pausar' : 'Começar'}
+          icon={timerRunning ? <IconPause/> : <IconPlay/>}
+          onPress={toggleTimer} />
 
       </View>
       <View style={styles.footer}>
@@ -79,12 +113,6 @@ const styles = StyleSheet.create({
     borderColor: "#144480",
     gap: 32
   },
-  timer: {
-    fontSize: 54,
-    color: "#FFF",
-    fontWeight: "bold",
-    textAlign: "center"
-  },
   footer: {
     width: "80%"
   },
@@ -99,14 +127,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     alignItems: "center"
   },
-  contextButtonText: {
-    fontSize: 12.5,
-    color: "#FFF",
-    padding: 8
-  },
-  contextButtonActive: {
-    backgroundColor: "#144480",
-    borderRadius: 8
-  }
 
 })
